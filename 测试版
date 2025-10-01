@@ -1,1 +1,233 @@
+local StarterGui = game:GetService("StarterGui")
+local Players = game:GetService("Players")
+local VirtualUser = game:GetService("VirtualUser")
+local RunService = game:GetService("RunService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local RbxAnalyticsService = game:GetService("RbxAnalyticsService")
+local LocalPlayer = Players.LocalPlayer
+local CurrentCamera = workspace.CurrentCamera
+
+-- 通用通知函数
+local function SendNotification(title, text, duration)
+    StarterGui:SetCore("SendNotification", {
+        Title = title,
+        Text = text,
+        Duration = duration or 5
+    })
+end
+
+-- 初始化
+SendNotification("正在初始化", "开始倒计时")
+wait(2)
+
+-- 倒计时
+local countdownTexts = {"三", "二", "一"}
+for _, text in ipairs(countdownTexts) do
+    SendNotification("倒计时", text)
+    wait(2)
+end
+
+print("Anti Afk On")
+
+-- 防挂机功能
+LocalPlayer.Idled:Connect(function()
+    VirtualUser:Button2Down(Vector2.new(0,0), CurrentCamera.CFrame)
+    wait(1)
+    VirtualUser:Button2Up(Vector2.new(0,0), CurrentCamera.CFrame)
+end)
+
+SendNotification("反挂机已自动开启", "被踢出服务器的概率已降低")
+wait(2)
+SendNotification("启动成功", "您好，" .. LocalPlayer.Name .. "！欢迎使用BP脚本")
+
+-- 自适应水印模块
+local function CreateAdaptiveWatermark()
+    -- 移除旧水印
+    local oldWatermark = game.CoreGui:FindFirstChild("AUG_Watermark")
+    if oldWatermark then oldWatermark:Destroy() end
+
+    -- 创建水印UI
+    local watermarkGui = Instance.new("ScreenGui")
+    watermarkGui.Name = "AUG_Watermark"
+    watermarkGui.Parent = game.CoreGui
+    watermarkGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    watermarkGui.ResetOnSpawn = false
+
+    local watermarkText = Instance.new("TextLabel")
+    watermarkText.Name = "WatermarkText"
+    watermarkText.Parent = watermarkGui
+    watermarkText.Text = "BP脚本"
+    watermarkText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    watermarkText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    watermarkText.TextStrokeTransparency = 0.3
+    watermarkText.Font = Enum.Font.GothamBold
+    watermarkText.BackgroundTransparency = 1
+    watermarkText.AnchorPoint = Vector2.new(1, 0)
+    watermarkText.Position = UDim2.new(1, -10, 0, 10)
+    watermarkText.TextXAlignment = Enum.TextXAlignment.Right
+
+    -- 初始化尺寸
+    local function UpdateWatermarkSize()
+        local screenSize = CurrentCamera.ViewportSize
+        watermarkText.TextSize = math.floor(screenSize.Y * 0.02)
+        watermarkText.Size = UDim2.new(0, watermarkText.TextBounds.X + 20, 0, watermarkText.TextBounds.Y + 10)
+    end
+    
+    UpdateWatermarkSize()
+    CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(UpdateWatermarkSize)
+end
+CreateAdaptiveWatermark()
+
+-- FPS与时间显示模块
+local LBLG = Instance.new("ScreenGui")
+LBLG.Name = "LBLG"
+LBLG.Parent = game.CoreGui
+LBLG.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+LBLG.Enabled = true
+
+local LBL = Instance.new("TextLabel")
+LBL.Name = "LBL"
+LBL.Parent = LBLG
+LBL.BackgroundColor3 = Color3.new(1, 1, 1)
+LBL.BackgroundTransparency = 1
+LBL.BorderColor3 = Color3.new(0, 0, 0)
+LBL.Position = UDim2.new(0.75, 0, 0.010, 0)
+LBL.Size = UDim2.new(0, 133, 0, 30)
+LBL.Font = Enum.Font.GothamSemibold
+LBL.Text = "TextLabel"
+LBL.TextColor3 = Color3.new(1, 1, 1)
+LBL.TextScaled = true
+LBL.TextSize = 14
+LBL.TextWrapped = true
+LBL.Visible = true
+
+local FpsLabel = LBL
+local LastIteration, Start
+local FrameUpdateTable = {}
+
+-- 加载提示
+SendNotification("BP脚本", "载入中", 2)
+wait(3)
+SendNotification("BP脚本", "半缝合", 2)
+wait(2)
+SendNotification("BP脚本", "1", 2)
+wait(2)
+SendNotification("BP脚本", "载入成功", 3)
+
+-- 时间更新函数
+local function HeartbeatUpdate()
+    LastIteration = tick()
+    
+    for Index = #FrameUpdateTable, 1, -1 do
+        FrameUpdateTable[Index + 1] = (FrameUpdateTable[Index] >= LastIteration - 1) and FrameUpdateTable[Index] or nil
+    end
+    
+    FrameUpdateTable[1] = LastIteration
+    local CurrentFPS = (tick() - Start >= 1 and #FrameUpdateTable) or (#FrameUpdateTable / (tick() - Start))
+    CurrentFPS = CurrentFPS - CurrentFPS % 1
+
+    local currentTime = os.date("%H时%M分%S秒")
+    FpsLabel.Text = "当前时间：" .. currentTime
+end
+
+Start = tick()
+RunService.Heartbeat:Connect(HeartbeatUpdate)
+
+-- 加载外部UI
+local success, xynbui = pcall(function()
+    return loadstring(game:HttpGet("https://raw.githubusercontent.com/xcmsnd/QQ515966991/refs/heads/main/Ware_UI%20AL%E9%AB%98%E4%BB%BFV1.0.lua"))()
+end)
+
+if not success then
+    SendNotification("错误", "UI脚本加载失败！", 5)
+    warn("UI加载失败：" .. tostring(xynbui))
+    return  
+end
+
+-- 创建主窗口
+local win = xynbui:new("BP脚本")
+
+-- 信息标签页
+local UITab1 = win:Tab("信息", "16060333448")
+local aboutSection1 = UITab1:section("作者信息", false)
+aboutSection1:Label("OliyOvO制作")
+aboutSection1:Label("更新吃作者")
+aboutSection1:Label("忠爱Lutzauto")
+aboutSection1:Label("半缝合")
+aboutSection1:Label("谁敢圈钱我给你码杀了")
+aboutSection1:Label("感谢游玩")
+
+-- 感谢标签页
+local UITab2 = win:Tab("作者的感谢", "16060333448")
+local aboutSection2 = UITab2:section("作者的感谢", false)
+aboutSection2:Label("Lutzauto我爱你")
+
+-- 用户信息标签页
+local aboutSection3 = UITab2:section("你的信息", false)
+local executorName = typeof(identifyexecutor) == "function" and identifyexecutor() or "未知注入器"
+local characterName = LocalPlayer.Character and LocalPlayer.Character.Name or "角色未加载"
+
+aboutSection3:Label("你的注入器：" .. executorName)
+aboutSection3:Label("你的账号年龄：" .. LocalPlayer.AccountAge .. "天")
+aboutSection3:Label("你的用户名：" .. characterName)
+aboutSection3:Label("你现在的服务器名称：" .. MarketplaceService:GetProductInfo(game.PlaceId).Name)
+aboutSection3:Label("你现在的服务器ID：" .. game.GameId)
+aboutSection3:Label("你的用户ID：" .. LocalPlayer.UserId)
+aboutSection3:Label("获取客户端ID：" .. RbxAnalyticsService:GetClientId())
+
+aboutSection3:Toggle("脚本框架变小一点", "", false, function(state)
+    local frostyUI = game.CoreGui:FindFirstChild("frosty")
+    if frostyUI and frostyUI:FindFirstChild("Main") then
+        frostyUI.Main.Style = state and "DropShadow" or "Custom"
+    end
+end)
+
+aboutSection3:Button("关闭脚本", function()
+    local frostyUI = game.CoreGui:FindFirstChild("frosty")
+    if frostyUI then frostyUI:Destroy() end
+    
+    local oldWatermark = game.CoreGui:FindFirstChild("AUG_Watermark")
+    if oldWatermark then oldWatermark:Destroy() end
+    
+    local timeUI = game.CoreGui:FindFirstChild("LBLG")
+    if timeUI then timeUI:Destroy() end
+end)
+
+aboutSection3:Label("BP脚本")
+aboutSection3:Label("作者QQ：1622103455")
+aboutSection3:Button("点击复制作者QQ群", function()
+    setclipboard("7734068321")
+    SendNotification("复制成功", "QQ群号已复制到剪贴板", 3)
+end)
+
+-- 脚本功能标签页
+local UITab7 = win:Tab("脚本", "7734068321")
+
+-- BP伐木大亨功能
+local commonSection1 = UITab7:section("BP伐木大亨", true)
+commonSection1:Button("加载BP伐木大亨脚本", function()
+    local success, err = pcall(function()
+        loadstring(game:HttpGet("链接3"))()
+    end)
+    
+    if not success then
+        SendNotification("错误", "BP伐木大亨加载失败：" .. tostring(err), 5)
+    else
+        SendNotification("成功", "BP伐木大亨已加载", 3)
+    end
+end)
+
+-- BP力量传奇功能
+local commonSection2 = UITab7:section("BP力量传奇", true)
+commonSection2:Button("加载BP力量传奇脚本", function()
+    local success, err = pcall(function()
+        loadstring(game:HttpGet("链接1"))()
+    end)
+    
+    if not success then
+        SendNotification("错误", "BP力量传奇加载失败：" .. tostring(err), 5)
+    else
+        SendNotification("成功", "BP力量传奇已加载", 3)
+    end
+end)
 
